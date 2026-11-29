@@ -90,6 +90,7 @@ func CredentialsStore(configFile configfile.ConfigFile) credentials.Store {
 
 // EncodeAuth Base64 encode an AuthConfig struct for transmission over HTTP
 func EncodeAuth(authConfig types.AuthConfig) (string, error) {
+	// #nosec G117 -- the Docker registry auth contract requires this field to be serialised
 	buf, err := json.Marshal(authConfig)
 	if err != nil {
 		return "", err

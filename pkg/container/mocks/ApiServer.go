@@ -21,6 +21,7 @@ import (
 
 func getMockJSONFile(relPath string) ([]byte, error) {
 	absPath, _ := filepath.Abs(relPath)
+	// #nosec G304 -- test fixture loader, path is built from the test's own directory
 	buf, err := os.ReadFile(absPath)
 	if err != nil {
 		return nil, fmt.Errorf("mock JSON file %q not found: %e", absPath, err)

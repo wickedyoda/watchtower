@@ -3,7 +3,7 @@ package data
 import (
 	"encoding/hex"
 	"errors"
-	"math/rand"
+	"math/rand" // #nosec G404 -- non-security randomness (cosmetic/demo values)
 	"strconv"
 	"time"
 
@@ -27,7 +27,7 @@ type staticData struct {
 // New initializes a new preview data struct
 func New() *previewData {
 	return &previewData{
-		rand:           rand.New(rand.NewSource(1)),
+		rand:           rand.New(rand.NewSource(1)), // #nosec G404 -- deterministic demo data for notification previews
 		lastTime:       time.Now().Add(-30 * time.Minute),
 		report:         nil,
 		containerCount: 0,

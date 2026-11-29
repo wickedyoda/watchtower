@@ -8,10 +8,11 @@ import (
 	"strings"
 	"time"
 
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/containrrr/watchtower/internal/util"
-	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
+	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	sdkClient "github.com/docker/docker/client"
 	log "github.com/sirupsen/logrus"
@@ -82,7 +83,7 @@ const (
 )
 
 type dockerClient struct {
-	api sdkClient.CommonAPIClient
+	api sdkClient.APIClient
 	ClientOptions
 }
 
@@ -177,7 +178,7 @@ func (client dockerClient) GetContainer(containerID t.ContainerID) (t.Container,
 		}
 	}
 
-	imageInfo, _, err := client.api.ImageInspectWithRaw(bg, containerInfo.Image)
+	imageInfo, err := client.api.ImageInspect(bg, containerInfo.Image)
 	if err != nil {
 		log.Warnf("Failed to retrieve container image info: %v", err)
 		return &Container{containerInfo: &containerInfo, imageInfo: nil}, nil
@@ -204,7 +205,7 @@ func (client dockerClient) StopContainer(c t.Container, timeout time.Duration) e
 	}
 
 	if err := client.waitForStopOrTimeout(c, timeout); err != nil {
-		if sdkClient.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			return nil
 		}
 		return err
@@ -263,7 +264,7 @@ func (client dockerClient) StartContainer(c t.Container) (t.ContainerID, error) 
 
 	log.Debugf("Renaming container %s (%s) to %s before replacement", name, c.ID().ShortID(), backupName)
 	if err := client.api.ContainerRename(bg, string(c.ID()), backupName); err != nil {
-		if !sdkClient.IsErrNotFound(err) {
+		if !cerrdefs.IsNotFound(err) {
 			return "", err
 		}
 		log.Debugf("Container %s (%s) no longer exists before replacement; continuing without rollback target", name, c.ID().ShortID())
@@ -362,7 +363,7 @@ func (client dockerClient) removeContainerByID(id t.ContainerID) error {
 
 	log.Debugf("Removing container %s", shortID)
 	if err := client.api.ContainerRemove(bg, string(id), container.RemoveOptions{Force: true, RemoveVolumes: client.RemoveVolumes}); err != nil {
-		if sdkClient.IsErrNotFound(err) {
+		if cerrdefs.IsNotFound(err) {
 			log.Debugf("Container %s not found, skipping removal.", shortID)
 			return nil
 		}
@@ -388,7 +389,7 @@ func (client dockerClient) HasNewImage(ctx context.Context, container t.Containe
 	currentImageID := t.ImageID(container.ContainerInfo().ContainerJSONBase.Image)
 	imageName := container.ImageName()
 
-	newImageInfo, _, err := client.api.ImageInspectWithRaw(ctx, imageName)
+	newImageInfo, err := client.api.ImageInspect(ctx, imageName)
 	if err != nil {
 		return false, currentImageID, err
 	}
@@ -467,7 +468,7 @@ func (client dockerClient) RemoveImageByID(id t.ImageID) error {
 	items, err := client.api.ImageRemove(
 		context.Background(),
 		string(id),
-		types.ImageRemoveOptions{
+		image.RemoveOptions{
 			Force: true,
 		})
 
@@ -500,10 +501,9 @@ func (client dockerClient) ExecuteCommand(containerID t.ContainerID, command str
 	clog := log.WithField("containerID", containerID)
 
 	// Create the exec
-	execConfig := types.ExecConfig{
-		Tty:    true,
-		Detach: false,
-		Cmd:    []string{"sh", "-c", command},
+	execConfig := container.ExecOptions{
+		Tty: true,
+		Cmd: []string{"sh", "-c", command},
 	}
 
 	exec, err := client.api.ContainerExecCreate(bg, string(containerID), execConfig)
@@ -511,7 +511,7 @@ func (client dockerClient) ExecuteCommand(containerID t.ContainerID, command str
 		return false, err
 	}
 
-	response, attachErr := client.api.ContainerExecAttach(bg, exec.ID, types.ExecStartCheck{
+	response, attachErr := client.api.ContainerExecAttach(bg, exec.ID, container.ExecStartOptions{
 		Tty:    true,
 		Detach: false,
 	})
@@ -520,7 +520,7 @@ func (client dockerClient) ExecuteCommand(containerID t.ContainerID, command str
 	}
 
 	// Run the exec
-	execStartCheck := types.ExecStartCheck{Detach: false, Tty: true}
+	execStartCheck := container.ExecStartOptions{Detach: false, Tty: true}
 	err = client.api.ContainerExecStart(bg, exec.ID, execStartCheck)
 	if err != nil {
 		return false, err

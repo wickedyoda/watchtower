@@ -1,0 +1,4 @@
+# Context for Dockerfile.binary: the binary is the only input.
+container-networking
+Dockerfile.dev-self-contained
+Dockerfile.self-contained

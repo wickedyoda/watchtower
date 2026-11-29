@@ -1,0 +1,23 @@
+# Build context hygiene: only what the Dockerfile needs.
+.git
+.github
+.idea
+dist
+site
+coverage.out
+*.coverprofile
+
+# Documentation and images are not needed to compile or run
+docs
+grafana
+prometheus
+uptime
+*.md
+!LICENSE.md
+*.png
+*.ico
+
+# Local build output
+watchtower
+watchtower.exe
+dockerfiles/watchtower

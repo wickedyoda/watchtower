@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
@@ -43,6 +47,7 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: true
 
       - name: Set image name
         run: echo "IMAGE_NAME=ghcr.io/${GITHUB_REPOSITORY,,}" >> $GITHUB_ENV
@@ -50,7 +55,8 @@ jobs:
       - name: Build watchtower binary
         run: |
           GOOS=linux GOARCH=${{ matrix.goarch }} CGO_ENABLED=0 \
-          go build -ldflags "-X github.com/containrrr/watchtower/internal/meta.Version=${GITHUB_SHA}" \
+          go build -trimpath \
+          -ldflags "-s -w -X github.com/containrrr/watchtower/internal/meta.Version=${GITHUB_SHA}" \
           -o dockerfiles/watchtower .
 
       - name: Build and push by digest

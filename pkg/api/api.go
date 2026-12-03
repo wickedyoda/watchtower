@@ -3,10 +3,12 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 )
 
+// #nosec G101 -- this is an error message, not a credential.
 const tokenMissingMsg = "api token is empty or has not been set. exiting"
 
 // API is the http server responsible for serving the HTTP API endpoints
@@ -72,5 +74,14 @@ func (api *API) Start(block bool) error {
 }
 
 func runHTTPServer() {
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	// Explicit timeouts: a bare ListenAndServe has none, which leaves the endpoint
+	// open to slow-header and slow-body connection exhaustion.
+	server := &http.Server{
+		Addr:              ":8080",
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	log.Fatal(server.ListenAndServe())
 }

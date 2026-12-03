@@ -590,6 +590,7 @@ func getSecretFromFile(flags *pflag.FlagSet, secret string) error {
 		values := make([]string, 0, len(oldValues))
 		for _, value := range oldValues {
 			if value != "" && isFile(value) {
+				// #nosec G304 -- the path is supplied by the operator on the command line by design
 				file, err := os.Open(value)
 				if err != nil {
 					return err
@@ -614,6 +615,7 @@ func getSecretFromFile(flags *pflag.FlagSet, secret string) error {
 
 	value := flag.Value.String()
 	if value != "" && isFile(value) {
+		// #nosec G304 -- the path is supplied by the operator on the command line by design
 		content, err := os.ReadFile(value)
 		if err != nil {
 			return err

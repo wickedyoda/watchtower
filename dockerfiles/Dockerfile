@@ -2,8 +2,9 @@ ARG TARGETPLATFORM
 ARG TARGETOS
 ARG TARGETARCH
 ARG TARGETVARIANT
+ARG WATCHTOWER_VERSION=unknown
 
-FROM --platform=$BUILDPLATFORM golang:1.26.5-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS build
 WORKDIR /src
 
 RUN apk add --no-cache git
@@ -17,9 +18,9 @@ RUN CGO_ENABLED=0 \
     GOOS=$TARGETOS \
     GOARCH=$TARGETARCH \
     GOARM="$( [ "$TARGETARCH" = "arm" ] && echo "${TARGETVARIANT#v}" )" \
-    go build -o /out/watchtower .
+    go build -trimpath -ldflags "-s -w -X github.com/containrrr/watchtower/internal/meta.Version=${WATCHTOWER_VERSION}" -o /out/watchtower .
 
-FROM --platform=$BUILDPLATFORM alpine:3.21.3 as alpine
+FROM --platform=$BUILDPLATFORM alpine:3.24.4 as alpine
 
 RUN apk add --no-cache \
     ca-certificates \
